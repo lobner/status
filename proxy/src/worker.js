@@ -30,7 +30,12 @@ export async function handle(request, env, { fetch, cache }) {
   const cacheKey = new Request(url.toString());
   const cached = await cache.match(cacheKey);
   if (cached) {
-    return cached;
+    // Cloudflare can give the cached copy the Browser Cache TTL of the zone
+    // (4 hours by default). Set the short max-age again on a new Response,
+    // because the headers of a cached Response cannot change.
+    const response = new Response(cached.body, cached);
+    response.headers.set('cache-control', `public, max-age=${CACHE_SECONDS}`);
+    return response;
   }
 
   const upstream = await fetch(

@@ -112,6 +112,25 @@ test('serves a repeated request from the cache', async () => {
   assert.equal(github.calls.length, 1);
 });
 
+test('limits browser caching of a cached answer to 60 seconds', async () => {
+  // Cloudflare can give a cached answer the Browser Cache TTL of the zone
+  // (4 hours by default) in place of the max-age that the Worker stored.
+  const cache = {
+    async match() {
+      return new Response('[]', { headers: { 'cache-control': 'public, max-age=14400' } });
+    },
+    async put() {},
+  };
+
+  const response = await handle(new Request(ISSUES_URL), env, {
+    fetch: fakeGitHub().fetch,
+    cache,
+  });
+
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=60');
+  assert.equal(await response.text(), '[]');
+});
+
 test('does not cache error responses from GitHub', async () => {
   const github = fakeGitHub(403, '{"message":"API rate limit exceeded"}');
   const cache = memoryCache();
