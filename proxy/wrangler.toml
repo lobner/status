@@ -1,0 +1,10 @@
+name = "lobner-status-api"
+main = "src/worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = false
+
+routes = [
+  { pattern = "lobner.dk/status-api/*", zone_name = "lobner.dk" },
+]
+
+# Set the token with: npx wrangler secret put GITHUB_TOKEN
